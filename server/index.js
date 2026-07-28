@@ -11,7 +11,7 @@ dotenv.config();
 const app = express();
 
 // =====================
-// Trust Proxy (Render/Railway/Vercel)
+// Trust Proxy
 // =====================
 app.set("trust proxy", 1);
 
@@ -28,15 +28,15 @@ const allowedOrigins = (
 
 app.use(
   cors({
-    origin: function (origin, callback) {
-      // Allow Postman/server-to-server requests
+    origin(origin, callback) {
+      // Allow requests without origin (Postman, curl, server-to-server)
       if (!origin) return callback(null, true);
 
       if (allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
 
-      callback(new Error("Not allowed by CORS"));
+      return callback(new Error("Not allowed by CORS"));
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
@@ -105,26 +105,34 @@ app.use((err, req, res, next) => {
 });
 
 // =====================
-// Server
+// Local Development
 // =====================
 
-const PORT = process.env.PORT || 8787;
+if (process.env.NODE_ENV !== "production") {
+  const PORT = process.env.PORT || 8787;
 
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(`🚀 Server running on port ${PORT}`);
+  app.listen(PORT, () => {
+    console.log(`🚀 Server running on http://localhost:${PORT}`);
 
-  console.log(
-    "Polygon:",
-    process.env.POLYGON_API_KEY ? "Loaded ✅" : "Missing ❌"
-  );
+    console.log(
+      "Polygon:",
+      process.env.POLYGON_API_KEY ? "Loaded ✅" : "Missing ❌"
+    );
 
-  console.log(
-    "OpenRouter:",
-    process.env.OPENROUTER_API_KEY ? "Loaded ✅" : "Missing ❌"
-  );
+    console.log(
+      "OpenRouter:",
+      process.env.OPENROUTER_API_KEY ? "Loaded ✅" : "Missing ❌"
+    );
 
-  console.log(
-    "Client URLs:",
-    process.env.CLIENT_URLS || "http://localhost:5173"
-  );
-});
+    console.log(
+      "Client URLs:",
+      process.env.CLIENT_URLS || "http://localhost:5173"
+    );
+  });
+}
+
+// =====================
+// Export for Vercel
+// =====================
+
+export default app;
